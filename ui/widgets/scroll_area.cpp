@@ -7,6 +7,7 @@
 #include "ui/widgets/scroll_area.h"
 
 #include "ui/effects/animation_value.h"
+#include "ui/widgets/scroll_math.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 #include "base/qt/qt_common_adapters.h"
@@ -21,6 +22,7 @@
 #include <QtGui/QWindow>
 
 namespace Ui {
+
 namespace {
 
 constexpr auto kOptionSmoothScroll = "xenon-smooth-scroll";
@@ -31,7 +33,9 @@ base::options::toggle OptionSmoothScroll({
 	.name = "Smooth scrolling",
 });
 
-[[nodiscard]] int ComputeScrollTo(
+} // namespace
+
+int ComputeScrollTo(
 		int toFrom,
 		int toTill,
 		int toMin,
@@ -67,8 +71,6 @@ base::options::toggle OptionSmoothScroll({
 	}
 	return scToFrom;
 }
-
-} // namespace
 
 bool SmoothScrollEnabled() {
 	return OptionSmoothScroll.value();
