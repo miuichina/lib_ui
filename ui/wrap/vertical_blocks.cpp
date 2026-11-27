@@ -5,6 +5,7 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/wrap/vertical_blocks.h"
+#include "ui/painter.h"
 
 #include "base/invoke_queued.h"
 #include "ui/widgets/labels.h"
@@ -113,7 +114,7 @@ int Divider::resizeGetHeight(int newWidth) {
 }
 
 void Divider::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
+	auto p = Painter(this);
 
 	const auto top = topSkip();
 	const auto bottom = height() - bottomSkip();

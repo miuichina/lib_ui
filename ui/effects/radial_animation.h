@@ -23,6 +23,7 @@ struct RadialState {
 	bool material = false;
 	float64 progress = -1.;
 	float64 waveAmplitude = 1.;
+	bool progressCapable = true;
 };
 
 void DrawRadial(

@@ -210,7 +210,7 @@ void MonoIcon::paint(QPainter &p, const QPoint &pos, int outerw) const {
 
 	ensureColorized();
 	if (_pixmap.isNull()) {
-		p.fillRect(QRect(QPoint(partPosX, partPosY), inner()), _color);
+		Ui::FillBackground(p, QRect(QPoint(partPosX, partPosY), inner()), _color);
 	} else {
 		p.drawPixmap(partPosX, partPosY, _pixmap);
 	}
@@ -221,7 +221,7 @@ void MonoIcon::fill(QPainter &p, const QRect &rect) const {
 
 	ensureColorized();
 	if (_pixmap.isNull()) {
-		p.fillRect(rect, _color);
+		Ui::FillBackground(p, rect, _color);
 	} else {
 		p.drawPixmap(rect, _pixmap);
 	}

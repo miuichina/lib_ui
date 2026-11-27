@@ -2951,7 +2951,9 @@ void InputField::paintRoundSurrounding(
 	auto pen = anim::pen(_st.borderFg, _st.borderFgActive, focusedDegree);
 	pen.setWidthF(border);
 	p.setPen(pen);
-	p.setBrush(anim::brush(_st.textBg, _st.textBgActive, focusedDegree));
+	const auto background = anim::brush(_st.textBg, _st.textBgActive, focusedDegree);
+	const auto &source = focusedDegree < 0.5 ? _st.textBg : _st.textBgActive;
+	p.setBrush(Ui::ResolveBackgroundBrush(p, background, &source));
 
 	PainterHighQualityEnabler hq(p);
 	const auto radius = _st.borderRadius - borderHalf;
@@ -2968,7 +2970,7 @@ void InputField::paintFlatSurrounding(
 		float64 errorDegree,
 		float64 focusedDegree) {
 	if (_st.textBg->c.alphaF() > 0.) {
-		p.fillRect(clip, _st.textBg);
+		Ui::FillBackground(p, clip, _st.textBg);
 	}
 	if (_st.border) {
 		p.fillRect(0, height() - _st.border, width(), _st.border, _st.borderFg);

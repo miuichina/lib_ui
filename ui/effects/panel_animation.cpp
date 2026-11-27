@@ -5,6 +5,8 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/effects/panel_animation.h"
+#include "ui/painter.h"
+#include <QtWidgets/QWidget>
 
 #include "ui/effects/animation_value.h"
 #include "ui/widgets/shadow.h"
@@ -399,7 +401,10 @@ auto PanelAnimation::paintFrame(
 		auto painterFrameTop = frameTop / pixelRatio;
 		auto painterFadeBottom = fadeBottom / pixelRatio;
 		p.drawPixmap(painterFrameLeft, painterFrameTop, _finalImage, frameLeft, frameTop, frameWidth, frameHeight);
-		if (_fadeHeight) {
+		const auto widget = dynamic_cast<QWidget*>(p.device());
+		const auto textured = widget && BackgroundUsesDeviceCoordinates
+			&& BackgroundUsesDeviceCoordinates(widget);
+		if (_fadeHeight && !textured) {
 			if (frameTop != fadeTop) {
 				p.fillRect(painterFrameLeft, painterFrameTop, frameWidth, fadeTop - frameTop, _fadeFirst);
 			}

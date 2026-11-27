@@ -380,6 +380,12 @@ bool PopupMenu::empty() const {
 
 void PopupMenu::paintEvent(QPaintEvent *e) {
 	QPainter p(this);
+	if (_useTransparency) {
+		// WA_NoSystemBackground leaves old shadow/corner pixels behind.
+		p.setCompositionMode(QPainter::CompositionMode_Source);
+		p.fillRect(e->rect(), Qt::transparent);
+		p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+	}
 
 	if (_a_show.animating()) {
 		const auto opacity = _a_opacity.value(_hiding ? 0. : 1.);
@@ -961,7 +967,9 @@ QImage PopupMenu::grabForPanelAnimation() {
 	{
 		QPainter p(&result);
 		_grabbingForPanelAnimation = true;
-		p.fillRect(_inner, _st.menu.itemBg);
+		const auto backgroundScope = BackgroundRenderOverride
+			? BackgroundRenderOverride(this, p.worldTransform()) : nullptr;
+		FillBackground(p, _inner, _st.menu.itemBg);
 		for (const auto child : children()) {
 			if (const auto widget = qobject_cast<QWidget*>(child)) {
 				// Submenus are windows of their own, they are not a part
@@ -1265,7 +1273,7 @@ void PopupMenu::setupMenuWidget() {
 			paddingWrap->height() - _st.scrollPadding.bottom(),
 			paddingWrap->width(),
 			_st.scrollPadding.bottom()));
-		auto p = QPainter(paddingWrap);
+		auto p = Painter(paddingWrap);
 		if (!top.isEmpty()) {
 			p.fillRect(top, _st.menu.itemBg);
 		}
@@ -1333,7 +1341,7 @@ void PopupMenu::swapWithStashed() {
 	_stashedContent->wrap = std::move(currentWrap);
 	_stashedContent->menu = currentMenu;
 
-	// _submenus stays shared — actions from both pages use it.
+	// _submenus stays shared â€” actions from both pages use it.
 }
 
 void PopupMenu::stashContent(Fn<void(not_null<PopupMenu*>)> fillNew) {
@@ -1467,7 +1475,7 @@ void PopupMenu::swapStashed(SwitchDirection direction) {
 		if (!raw->overlay->width() || !raw->overlay->height()) {
 			return;
 		}
-		auto p = QPainter(raw->overlay.data());
+		auto p = Painter(raw->overlay.data());
 		p.fillRect(raw->overlay->rect(), _st.menu.itemBg);
 
 		const auto progress = raw->animation.value(1.);

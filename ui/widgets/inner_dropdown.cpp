@@ -5,6 +5,7 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/widgets/inner_dropdown.h"
+#include "ui/painter.h"
 
 #include "ui/widgets/scroll_area.h"
 #include "ui/widgets/shadow.h"
@@ -351,6 +352,8 @@ QImage InnerDropdown::grabForPanelAnimation() {
 	result.fill(Qt::transparent);
 	{
 		QPainter p(&result);
+		const auto backgroundScope = BackgroundRenderOverride
+			? BackgroundRenderOverride(this, p.worldTransform()) : nullptr;
 		_roundRect.paint(p, rect().marginsRemoved(_st.padding));
 		for (const auto child : children()) {
 			if (const auto widget = qobject_cast<QWidget*>(child)) {

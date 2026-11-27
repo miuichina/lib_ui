@@ -869,7 +869,29 @@ void ScrollArea::scrollContentsBy(int dx, int dy) {
 	if (_disabled) {
 		return;
 	}
+	const auto repaintAll = BackgroundUsesDeviceCoordinates
+		&& BackgroundUsesDeviceCoordinates(this);
+	const auto inner = QPointer<QWidget>(widget());
+	const auto freeze = repaintAll && inner && inner->updatesEnabled();
+	if (freeze) {
+		inner->setUpdatesEnabled(false);
+	}
 	QScrollArea::scrollContentsBy(dx, dy);
+	if (freeze && inner) {
+		inner->setUpdatesEnabled(true);
+	}
+	if (repaintAll) {
+		viewport()->update();
+		if (inner) {
+			inner->update();
+			// Opaque descendants have their own backing-store regions.
+			for (const auto child : inner->findChildren<QWidget*>()) {
+				if (child->isVisible()) {
+					child->update();
+				}
+			}
+		}
+	}
 }
 
 bool ScrollArea::touchScroll(const QPoint &delta) {

@@ -271,7 +271,7 @@ void FlatButton::paintEvent(QPaintEvent *e) {
 	QPainter p(this);
 
 	const auto inner = QRect(0, height() - _st.height, width(), _st.height);
-	p.fillRect(inner, isOver() ? _st.overBgColor : _st.bgColor);
+	Ui::FillBackground(p, inner, isOver() ? _st.overBgColor : _st.bgColor);
 
 	paintRipple(p, 0, 0);
 
@@ -489,12 +489,14 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 			const auto radius = rounded.height() / 2;
 			PainterHighQualityEnabler hq(p);
 			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(_brushOverride ? *_brushOverride : rect.color()->b);
+			p.setBrush(_brushOverride ? *_brushOverride
+				: Ui::ResolveBackgroundBrush(p, rect.color(), &rect.color()));
 			p.drawRoundedRect(fill, radius, radius);
 		} else if (_cornerRadii) {
 			auto hq = PainterHighQualityEnabler(p);
 			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(_brushOverride ? *_brushOverride : rect.color()->b);
+			p.setBrush(_brushOverride ? *_brushOverride
+				: Ui::ResolveBackgroundBrush(p, rect.color(), &rect.color()));
 			p.drawPath(
 				ComplexRoundedRectPath(
 					fill,

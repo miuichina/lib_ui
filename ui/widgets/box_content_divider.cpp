@@ -5,6 +5,7 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/widgets/box_content_divider.h"
+#include "ui/painter.h"
 
 #include "styles/style_layers.h"
 #include "styles/style_widgets.h"
@@ -27,7 +28,7 @@ BoxContentDivider::BoxContentDivider(
 }
 
 void BoxContentDivider::paintEvent(QPaintEvent *e) {
-	QPainter p(this);
+	Painter p(this);
 
 	p.fillRect(e->rect(), _st.bg);
 	if (_parts & RectPart::Top) {

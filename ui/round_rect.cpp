@@ -5,6 +5,7 @@
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
 #include "ui/round_rect.h"
+#include "ui/painter.h"
 
 #include "ui/style/style_core.h"
 #include "ui/image/image_prepare.h"
@@ -87,6 +88,31 @@ void DrawRoundedRect(
 	if (h < ((hasTop ? cornerHeight : 0) + (hasBottom ? cornerHeight : 0))) {
 		return;
 	}
+	if (brush.style() == Qt::TexturePattern) {
+		p.save();
+		p.setRenderHint(QPainter::Antialiasing);
+		auto region = QRegion();
+		const auto columns = std::array<int, 4>{ x, x + cornerWidth, x + w - cornerWidth, x + w };
+		const auto rows = std::array<int, 4>{ y, y + cornerHeight, y + h - cornerHeight, y + h };
+		for (auto row = 0; row != 3; ++row) {
+			for (auto column = 0; column != 3; ++column) {
+				if (parts & RectPart(1 << (row * 3 + column))) {
+					region += QRect(columns[column], rows[row],
+						columns[column + 1] - columns[column],
+						rows[row + 1] - rows[row]);
+				}
+			}
+		}
+		p.setClipRegion(region, Qt::IntersectClip);
+		p.fillPath(ComplexRoundedRectPath(rect,
+			(parts & RectPart::TopLeft) ? cornerWidth : 0,
+			(parts & RectPart::TopRight) ? cornerWidth : 0,
+			(parts & RectPart::BottomLeft) ? cornerWidth : 0,
+			(parts & RectPart::BottomRight) ? cornerWidth : 0), brush);
+		p.restore();
+		return;
+	}
+
 	if (w > 2 * cornerWidth) {
 		if (hasTop) {
 			p.fillRect(x + cornerWidth, y, w - 2 * cornerWidth, cornerHeight, brush);
@@ -170,7 +196,12 @@ void RoundRect::paint(
 		const QRect &rect,
 		RectParts parts) const {
 	validate();
-	DrawRoundedRect(p, rect, _color, _corners, parts);
+	// DestinationIn needs the transparent pixels of the cached corner images.
+	// A textured path draws only inside the curve and cannot erase its outside.
+	const auto brush = (p.compositionMode() == QPainter::CompositionMode_DestinationIn)
+		? QBrush(_color)
+		: ResolveBackgroundBrush(p, _color, &_color);
+	DrawRoundedRect(p, rect, brush, _corners, parts);
 }
 
 void RoundRect::paintSomeRounded(
@@ -178,10 +209,11 @@ void RoundRect::paintSomeRounded(
 		const QRect &rect,
 		RectParts corners) const {
 	validate();
+	const auto brush = ResolveBackgroundBrush(p, _color, &_color);
 	DrawRoundedRect(
 		p,
 		rect,
-		_color,
+		brush,
 		_corners,
 		corners | RectPart::Top | RectPart::NoTopBottom | RectPart::Bottom);
 
@@ -189,7 +221,7 @@ void RoundRect::paintSomeRounded(
 	const auto cornerWidth = _corners[0].width() / pixelRatio;
 	const auto cornerHeight = _corners[0].height() / pixelRatio;
 	if (!(corners & RectPart::TopLeft)) {
-		p.fillRect(rect.x(), rect.y(), cornerWidth, cornerHeight, _color);
+		p.fillRect(rect.x(), rect.y(), cornerWidth, cornerHeight, brush);
 	}
 	if (!(corners & RectPart::TopRight)) {
 		p.fillRect(
@@ -197,7 +229,7 @@ void RoundRect::paintSomeRounded(
 			rect.y(),
 			cornerWidth,
 			cornerHeight,
-			_color);
+			brush);
 	}
 	if (!(corners & RectPart::BottomRight)) {
 		p.fillRect(
@@ -205,7 +237,7 @@ void RoundRect::paintSomeRounded(
 			rect.y() + rect.height() - cornerHeight,
 			cornerWidth,
 			cornerHeight,
-			_color);
+			brush);
 	}
 	if (!(corners & RectPart::BottomLeft)) {
 		p.fillRect(
@@ -213,7 +245,7 @@ void RoundRect::paintSomeRounded(
 			rect.y() + rect.height() - cornerHeight,
 			cornerWidth,
 			cornerHeight,
-			_color);
+			brush);
 	}
 }
 

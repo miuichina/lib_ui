@@ -10,14 +10,77 @@
 
 #include <QtCore/QPoint>
 #include <QtGui/QPainter>
+#include <memory>
+
+class QWidget;
 
 namespace Ui::Text {
 struct SpoilerMess;
 } // namespace Ui::Text
 
+namespace Ui {
+
+// Scope for offscreen renders whose painter has no QWidget paint device.
+class BackgroundRenderScope {
+public:
+	virtual ~BackgroundRenderScope() = default;
+};
+inline std::unique_ptr<BackgroundRenderScope> (*BackgroundRenderOverride)(
+	QWidget*, QTransform) = nullptr;
+
+using BackgroundBrushResolver = QBrush (*)(
+	const QPainter &p,
+	const QBrush &brush,
+	const style::color *source);
+inline thread_local BackgroundBrushResolver BackgroundBrushOverride = nullptr;
+inline bool (*BackgroundUsesDeviceCoordinates)(QWidget*) = nullptr;
+
+inline QBrush ResolveBackgroundBrush(
+		const QPainter &p,
+		const QBrush &brush,
+		const style::color *source = nullptr) {
+	return BackgroundBrushOverride
+		? BackgroundBrushOverride(p, brush, source)
+		: brush;
+}
+
+inline void FillBackground(
+		QPainter &p,
+		QRect rect,
+		const style::color &color) {
+	p.fillRect(rect, ResolveBackgroundBrush(p, color, &color));
+}
+
+} // namespace Ui
+
 class Painter : public QPainter {
 public:
 	explicit Painter(QPaintDevice *device) : QPainter(device) {
+	}
+
+	using QPainter::fillRect;
+	using QPainter::setBrush;
+
+	void fillRect(const QRect &rect, const style::color &color) {
+		QPainter::fillRect(rect, Ui::ResolveBackgroundBrush(*this, color, &color));
+	}
+	void fillRect(const QRectF &rect, const style::color &color) {
+		QPainter::fillRect(rect, Ui::ResolveBackgroundBrush(*this, color, &color));
+	}
+	void fillRect(int x, int y, int w, int h, const style::color &color) {
+		fillRect(QRect(x, y, w, h), color);
+	}
+	void fillRect(const QRect &rect, const QBrush &brush) {
+		QPainter::fillRect(rect, Ui::ResolveBackgroundBrush(*this, brush));
+	}
+	void fillRect(const QRectF &rect, const QBrush &brush) {
+		QPainter::fillRect(rect, Ui::ResolveBackgroundBrush(*this, brush));
+	}
+	void fillRect(int x, int y, int w, int h, const QBrush &brush) {
+		fillRect(QRect(x, y, w, h), brush);
+	}
+	void setBrush(const style::color &color) {
+		QPainter::setBrush(Ui::ResolveBackgroundBrush(*this, color, &color));
 	}
 
 	void drawTextLeft(int x, int y, int outerw, const QString &text, int textWidth = -1) {

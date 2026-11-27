@@ -169,7 +169,7 @@ void DrawRadial(
 			}
 		}
 		const auto track = 360. - sweep - 2. * gap;
-		if (track > 0.) {
+		if (state.progressCapable && track > 0.) {
 			const auto opacity = p.opacity();
 			p.setOpacity(opacity * 0.4);
 			p.drawArc(
@@ -207,7 +207,9 @@ bool DrawMaterialLoading(
 	if (!OptionMd3LoadingIndicators.value() || anim::Disabled()) {
 		return false;
 	}
-	DrawRadial(p, rect, MaterialLoadingState(elapsed, 1.));
+	auto state = MaterialLoadingState(elapsed, 1.);
+	state.progressCapable = false;
+	DrawRadial(p, rect, state);
 	return true;
 }
 
@@ -453,7 +455,9 @@ void InfiniteRadialAnimation::Draw(
 
 		{
 			PainterHighQualityEnabler hq(p);
-			DrawRadial(p, rect, state);
+			auto infinite = state;
+			infinite.progressCapable = false;
+			DrawRadial(p, rect, infinite);
 		}
 	}
 	p.setPen(was);
@@ -463,6 +467,7 @@ void InfiniteRadialAnimation::Draw(
 
 RadialState InfiniteRadialAnimation::computeState() {
 	auto state = computeLegacyState();
+	state.progressCapable = false;
 	if (!OptionMd3LoadingIndicators.value()
 		|| anim::Disabled()
 		|| state.shown <= 0.) {
@@ -473,8 +478,10 @@ RadialState InfiniteRadialAnimation::computeState() {
 			crl::now() - (_workStarted - _st.sineDuration), 1.).waveAmplitude;
 		return state;
 	}
-	return MaterialLoadingState(
+	auto material = MaterialLoadingState(
 		crl::now() - (_workStarted - _st.sineDuration), state.shown);
+	material.progressCapable = false;
+	return material;
 }
 
 RadialState InfiniteRadialAnimation::computeLegacyState() {

@@ -880,7 +880,7 @@ void SeparatePanel::toggleSearch(bool shown) {
 		_searchWrap.create(this, object_ptr<RpWidget>(this));
 		const auto inner = _searchWrap->entity();
 		inner->paintRequest() | rpl::on_next([=](QRect clip) {
-			QPainter(inner).fillRect(clip, st::windowBg);
+			Painter(inner).fillRect(clip, st::windowBg);
 		}, inner->lifetime());
 		_searchField = CreateChild<InputField>(
 			inner,

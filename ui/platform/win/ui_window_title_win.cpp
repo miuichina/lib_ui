@@ -17,7 +17,7 @@
 #include "styles/style_widgets.h"
 #include "styles/palette.h"
 
-#include <QtGui/QPainter>
+#include "ui/painter.h"
 #include <QtGui/QtEvents>
 #include <QtGui/QWindow>
 
@@ -137,7 +137,7 @@ void TitleWidget::setResizeEnabled(bool enabled) {
 
 void TitleWidget::paintEvent(QPaintEvent *e) {
 	const auto active = window()->isActiveWindow();
-	QPainter(this).fillRect(
+	Painter(this).fillRect(
 		e->rect(),
 		active ? _controls.st()->bgActive : _controls.st()->bg);
 }
