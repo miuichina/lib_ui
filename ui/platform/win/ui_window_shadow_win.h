@@ -9,6 +9,7 @@
 #include "base/platform/win/base_windows_rpcndr_h.h"
 #include "base/platform/win/base_windows_gdiplus_h.h"
 #include "base/flags.h"
+#include "rpl/lifetime.h"
 
 class QColor;
 
@@ -100,6 +101,8 @@ private:
 	BYTE _g = 0;
 	BYTE _b = 0;
 	COLORREF _noKeyColor = RGB(255, 255, 255);
+
+	rpl::lifetime _lifetime;
 
 };
 

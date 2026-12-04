@@ -50,10 +50,11 @@ WindowShadow::WindowShadow(not_null<RpWidget*> window, QColor color)
 		destroy();
 		_handle = reinterpret_cast<HWND>(id);
 		create();
-	}, window->lifetime());
+	}, _lifetime);
 }
 
 WindowShadow::~WindowShadow() {
+	_lifetime.destroy();
 	destroy();
 }
 
@@ -142,6 +143,8 @@ void WindowShadow::create() {
 	};
 
 	_metaSize = _fullsize + 2 * _shift;
+	_alphas.clear();
+	_colors.clear();
 	_alphas.reserve(_metaSize);
 	_colors.reserve(_metaSize * _metaSize);
 	for (auto j = 0; j != _metaSize; ++j) {
