@@ -54,6 +54,11 @@ constexpr auto kDWMWCP_DONOTROUND = DWORD(1);
 constexpr auto kDWMWA_WINDOW_CORNER_PREFERENCE = DWORD(33);
 constexpr auto kDWMWA_CAPTION_COLOR = DWORD(35);
 constexpr auto kDWMWA_TEXT_COLOR = DWORD(36);
+constexpr auto kDWMWA_SYSTEMBACKDROP_TYPE = DWORD(38);
+constexpr auto kDWMSBT_MAINWINDOW = DWORD(2);
+constexpr auto kDWMSBT_TRANSIENTWINDOW = DWORD(3);
+constexpr auto kDWMSBT_TABBEDWINDOW = DWORD(4);
+constexpr auto kDWMWA_COLOR_DEFAULT = COLORREF(0xFFFFFFFF);
 
 // Undocumented messages of classic (unthemed) caption painting.
 constexpr auto kWM_NCUAHDRAWCAPTION = UINT(0x00AE);
@@ -994,10 +999,21 @@ void WindowHelper::updateWindowFrameColors(bool active) {
 	if (!_handle || !::Platform::IsWindows11OrGreater()) {
 		return;
 	}
+	auto backdrop = DWORD(0);
+	const auto systemColors = SUCCEEDED(DwmGetWindowAttribute(
+		_handle,
+		kDWMWA_SYSTEMBACKDROP_TYPE,
+		&backdrop,
+		sizeof(backdrop)))
+		&& (backdrop == kDWMSBT_MAINWINDOW
+			|| backdrop == kDWMSBT_TRANSIENTWINDOW
+			|| backdrop == kDWMSBT_TABBEDWINDOW);
 	const auto bg = active
 		? _title->st()->bgActive->c
 		: _title->st()->bg->c;
-	COLORREF bgRef = RGB(bg.red(), bg.green(), bg.blue());
+	const auto bgRef = systemColors
+		? kDWMWA_COLOR_DEFAULT
+		: RGB(bg.red(), bg.green(), bg.blue());
 	DwmSetWindowAttribute(
 		_handle,
 		kDWMWA_CAPTION_COLOR,
@@ -1006,7 +1022,9 @@ void WindowHelper::updateWindowFrameColors(bool active) {
 	const auto fg = active
 		? _title->st()->fgActive->c
 		: _title->st()->fg->c;
-	COLORREF fgRef = RGB(fg.red(), fg.green(), fg.blue());
+	const auto fgRef = systemColors
+		? kDWMWA_COLOR_DEFAULT
+		: RGB(fg.red(), fg.green(), fg.blue());
 	DwmSetWindowAttribute(
 		_handle,
 		kDWMWA_TEXT_COLOR,
