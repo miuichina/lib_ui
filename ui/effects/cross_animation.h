@@ -9,7 +9,7 @@
 #include "styles/style_widgets.h"
 #include "crl/crl_time.h"
 
-class Painter;
+class QPainter;
 
 namespace Ui {
 
