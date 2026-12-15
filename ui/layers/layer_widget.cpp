@@ -19,6 +19,7 @@
 #include "styles/style_widgets.h"
 #include "styles/palette.h"
 
+#include <QtCore/QVariant>
 #include <QtGui/QtEvents>
 
 namespace Ui {
@@ -584,9 +585,12 @@ void LayerStackWidget::setCacheImages() {
 	}
 	if (_mainMenu) {
 		removeBodyCache();
-		hideChildren();
-		bodyCache = Ui::GrabWidget(parentWidget());
-		showChildren();
+		// A sibling already composites the backdrop during the menu animation.
+		if (!property("externalLayerBackdrop").toBool()) {
+			hideChildren();
+			bodyCache = Ui::GrabWidget(parentWidget());
+			showChildren();
+		}
 		mainMenuCache = Ui::Shadow::grab(_mainMenu, st::boxRoundShadow, RectPart::Right);
 	}
 	setAttribute(Qt::WA_OpaquePaintEvent, !bodyCache.isNull());

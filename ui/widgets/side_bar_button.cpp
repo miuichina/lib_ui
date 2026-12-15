@@ -175,7 +175,14 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 	const auto clip = e->rect();
 
 	const auto &bg = _active ? _st.textBgActive : _st.textBg;
-	p.fillRect(clip, bg);
+	const auto brush = ResolveBackgroundBrush(p, bg, &bg);
+	if (brush.style() == Qt::NoBrush) {
+		p.setCompositionMode(QPainter::CompositionMode_Source);
+		p.fillRect(clip, Qt::transparent);
+		p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+	} else {
+		p.fillRect(clip, brush);
+	}
 
 	RippleButton::paintRipple(p, 0, 0);
 
@@ -243,7 +250,7 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 				(width() - lineWidths.front()) / 2.,
 				_st.textTop + (_st.style.font->height - size.height()) / 2.);
 			p.setOpacity(1.);
-			p.fillRect(QRect(QPoint(), size), bg);
+			p.fillRect(QRect(QPoint(), size), brush);
 			p.setOpacity(kPremiumLockedOpacity);
 			p.translate(-_st.style.font->spacew / 2., 0);
 		} else {
