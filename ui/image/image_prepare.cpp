@@ -776,8 +776,8 @@ TG_FORCE_INLINE void LoadLanes(const uchar *from, int laneStep, Quad *quads) {
 
 template <int Lanes, bool Contiguous, bool KeepAlpha>
 TG_FORCE_INLINE void StoreLanes(uchar *to, int laneStep, const Quad *quads) {
-	if constexpr (Contiguous && KeepAlpha) {
-		Store4KeepAlpha(to, quads);
+	if constexpr (Contiguous) {
+		Store4<KeepAlpha>(to, quads);
 	} else {
 		for (auto lane = 0; lane != Lanes; ++lane) {
 			const auto packed = Pack(quads[lane]);
@@ -864,9 +864,8 @@ void Pass(
 	}
 }
 
-} // namespace StackBlur
-
-[[nodiscard]] QImage BlurLargeImage(QImage &&image, int radius) {
+template <bool KeepAlpha>
+[[nodiscard]] QImage Blur(QImage &&image, int radius) {
 	const auto width = image.width();
 	const auto height = image.height();
 	if (width <= radius || height <= radius || radius < 1) {
@@ -880,12 +879,11 @@ void Pass(
 	}
 	const auto pixels = image.bits();
 	const auto stride = width * 4;
-	const auto divider = StackBlur::MakeDivider(radius);
-	constexpr auto kLanes = StackBlur::kLanes;
+	const auto divider = MakeDivider(radius);
 
-	auto storage = std::vector<StackBlur::QuadStorage>(
+	auto storage = std::vector<QuadStorage>(
 		size_t(2 * radius + 1) * kLanes);
-	const auto stack = reinterpret_cast<StackBlur::Quad*>(storage.data());
+	const auto stack = reinterpret_cast<Quad*>(storage.data());
 	auto ahead = std::vector<int>(std::max(width, height));
 	auto middle = std::make_unique_for_overwrite<uchar[]>(
 		size_t(width) * height * 4);
@@ -897,7 +895,7 @@ void Pass(
 	}
 	auto y = 0;
 	for (; y + kLanes <= height; y += kLanes) {
-		StackBlur::Pass<kLanes, false, false>(
+		Pass<kLanes, false, false>(
 			pixels + y * stride,
 			blurred + y * stride,
 			width,
@@ -909,7 +907,7 @@ void Pass(
 			ahead.data());
 	}
 	for (; y != height; ++y) {
-		StackBlur::Pass<1, false, false>(
+		Pass<1, false, false>(
 			pixels + y * stride,
 			blurred + y * stride,
 			width,
@@ -927,7 +925,7 @@ void Pass(
 	}
 	auto x = 0;
 	for (; x + kLanes <= width; x += kLanes) {
-		StackBlur::Pass<kLanes, true, true>(
+		Pass<kLanes, true, KeepAlpha>(
 			blurred + x * 4,
 			pixels + x * 4,
 			height,
@@ -939,7 +937,7 @@ void Pass(
 			ahead.data());
 	}
 	for (; x != width; ++x) {
-		StackBlur::Pass<1, false, true>(
+		Pass<1, false, KeepAlpha>(
 			blurred + x * 4,
 			pixels + x * 4,
 			height,
@@ -952,6 +950,16 @@ void Pass(
 	}
 
 	return std::move(image);
+}
+
+} // namespace StackBlur
+
+[[nodiscard]] QImage BlurLargeImage(QImage &&image, int radius) {
+	return StackBlur::Blur<true>(std::move(image), radius);
+}
+
+[[nodiscard]] QImage BlurLargeImageWithAlpha(QImage &&image, int radius) {
+	return StackBlur::Blur<false>(std::move(image), radius);
 }
 
 [[nodiscard]] QImage DitherImage(const QImage &image) {

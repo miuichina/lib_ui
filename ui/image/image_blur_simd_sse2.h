@@ -83,15 +83,20 @@ TG_FORCE_INLINE void Load4(const uchar *pixels, Quad *quads) {
 	quads[3] = _mm_unpackhi_epi16(high, zero);
 }
 
-TG_FORCE_INLINE void Store4KeepAlpha(uchar *pixels, const Quad *quads) {
+template <bool KeepAlpha>
+TG_FORCE_INLINE void Store4(uchar *pixels, const Quad *quads) {
 	const auto low = _mm_packs_epi32(quads[0], quads[1]);
 	const auto high = _mm_packs_epi32(quads[2], quads[3]);
 	const auto packed = _mm_packus_epi16(low, high);
 	const auto at = reinterpret_cast<__m128i*>(pixels);
-	const auto alpha = _mm_set1_epi32(int32(0xFF000000U));
-	_mm_storeu_si128(at, _mm_or_si128(
-		_mm_and_si128(alpha, _mm_loadu_si128(at)),
-		_mm_andnot_si128(alpha, packed)));
+	if constexpr (KeepAlpha) {
+		const auto alpha = _mm_set1_epi32(int32(0xFF000000U));
+		_mm_storeu_si128(at, _mm_or_si128(
+			_mm_and_si128(alpha, _mm_loadu_si128(at)),
+			_mm_andnot_si128(alpha, packed)));
+	} else {
+		_mm_storeu_si128(at, packed);
+	}
 }
 
 } // namespace Images::StackBlur

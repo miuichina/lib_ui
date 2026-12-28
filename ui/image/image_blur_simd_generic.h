@@ -70,12 +70,16 @@ TG_FORCE_INLINE void Load4(const uchar *pixels, Quad *quads) {
 	}
 }
 
-TG_FORCE_INLINE void Store4KeepAlpha(uchar *pixels, const Quad *quads) {
+template <bool KeepAlpha>
+TG_FORCE_INLINE void Store4(uchar *pixels, const Quad *quads) {
 	for (auto i = 0; i != 4; ++i) {
 		const auto packed = Pack(quads[i]);
 		pixels[i * 4] = uchar(packed);
 		pixels[i * 4 + 1] = uchar(packed >> 8);
 		pixels[i * 4 + 2] = uchar(packed >> 16);
+		if constexpr (!KeepAlpha) {
+			pixels[i * 4 + 3] = uchar(packed >> 24);
+		}
 	}
 }
 

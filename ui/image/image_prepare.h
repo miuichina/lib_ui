@@ -27,6 +27,7 @@ namespace Images {
 
 [[nodiscard]] QPixmap PixmapFast(QImage &&image);
 [[nodiscard]] QImage BlurLargeImage(QImage &&image, int radius);
+[[nodiscard]] QImage BlurLargeImageWithAlpha(QImage &&image, int radius);
 [[nodiscard]] QImage DitherImage(const QImage &image);
 
 [[nodiscard]] QImage GenerateGradient(

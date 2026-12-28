@@ -65,12 +65,17 @@ TG_FORCE_INLINE void Load4(const uchar *pixels, Quad *quads) {
 	quads[3] = vmovl_high_u16(high);
 }
 
-TG_FORCE_INLINE void Store4KeepAlpha(uchar *pixels, const Quad *quads) {
+template <bool KeepAlpha>
+TG_FORCE_INLINE void Store4(uchar *pixels, const Quad *quads) {
 	const auto low = vcombine_u16(vmovn_u32(quads[0]), vmovn_u32(quads[1]));
 	const auto high = vcombine_u16(vmovn_u32(quads[2]), vmovn_u32(quads[3]));
 	const auto packed = vcombine_u8(vmovn_u16(low), vmovn_u16(high));
-	const auto alpha = vreinterpretq_u8_u32(vdupq_n_u32(0xFF000000U));
-	vst1q_u8(pixels, vbslq_u8(alpha, vld1q_u8(pixels), packed));
+	if constexpr (KeepAlpha) {
+		const auto alpha = vreinterpretq_u8_u32(vdupq_n_u32(0xFF000000U));
+		vst1q_u8(pixels, vbslq_u8(alpha, vld1q_u8(pixels), packed));
+	} else {
+		vst1q_u8(pixels, packed);
+	}
 }
 
 } // namespace Images::StackBlur
