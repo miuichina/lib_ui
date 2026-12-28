@@ -10,6 +10,7 @@
 #include "ui/widgets/scroll_math.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
+#include "base/platform/base_platform_info.h"
 #include "base/qt/qt_common_adapters.h"
 #include "base/algorithm.h"
 #include "base/debug_log.h"
@@ -74,6 +75,20 @@ int ComputeScrollTo(
 
 bool SmoothScrollEnabled() {
 	return OptionSmoothScroll.value();
+}
+
+bool ShouldSmoothWheel(not_null<QWheelEvent*> e) {
+	if (!SmoothScrollEnabled() || e->phase() != Qt::NoScrollPhase) {
+		return false;
+	}
+	if constexpr (::Platform::IsLinux()) {
+		// Qt Wayland shares a pointer device and reports pixels even for wheels.
+		return e->source() == Qt::MouseEventNotSynthesized
+			&& !e->angleDelta().isNull()
+			&& (::Platform::IsWayland()
+				|| e->device()->type() == QInputDevice::DeviceType::Mouse);
+	}
+	return e->pixelDelta().isNull();
 }
 
 // flick scroll taken from http://qt-project.org/doc/qt-4.8/demos-embedded-anomaly-src-flickcharm-cpp.html
@@ -442,10 +457,8 @@ ScrollArea::ScrollArea(
 				/ float64(kSmoothScrollDuration),
 			0.,
 			1.);
-		const auto value = anim::interpolate(
-			0,
-			_smoothWheelDelta,
-			anim::easeOutQuint(1., progress));
+		const auto value = int(base::SafeRound(
+			_smoothWheelDelta * anim::easeOutQuint(1., progress)));
 		const auto delta = value - std::exchange(_smoothWheelApplied, value);
 		if (progress >= 1.) {
 			_smoothWheelAnimation.stop();
@@ -672,28 +685,25 @@ bool ScrollArea::viewportEvent(QEvent *e) {
 				return true;
 			}
 		}
-		if (OptionSmoothScroll.value()
-			&& !_disabled
-			&& ev->phase() == Qt::NoScrollPhase
-			&& ev->pixelDelta().isNull()
+		constexpr auto step = int(QWheelEvent::DefaultDeltasPerStep);
+		const auto angle = ev->angleDelta();
+		if (!_disabled
+			&& ShouldSmoothWheel(ev)
 			&& !ev->modifiers().testFlag(Qt::ShiftModifier)
-			&& std::abs(ev->angleDelta().y()) > std::abs(ev->angleDelta().x())
-			&& !(ev->angleDelta().y() % QWheelEvent::DefaultDeltasPerStep)) {
-			const auto steps = -ev->angleDelta().y()
-				/ QWheelEvent::DefaultDeltasPerStep;
-			const auto remaining = _smoothWheelAnimation.animating()
-				? (_smoothWheelDelta - _smoothWheelApplied)
-				: 0;
-			const auto pending = base::OppositeSigns(remaining, steps)
-				? 0
-				: remaining;
-			const auto top = scrollTop();
+			&& std::abs(angle.y()) > std::abs(angle.x())
+			&& (::Platform::IsLinux() || !(angle.y() % step))) {
 			const auto bar = verticalScrollBar();
+			const auto delta = -float64(angle.y()) / step
+				* bar->singleStep() * QApplication::wheelScrollLines();
+			const auto pending = (_smoothWheelAnimation.animating()
+				&& !base::OppositeSigns(_smoothWheelDelta, delta))
+				? (_smoothWheelDelta - _smoothWheelApplied)
+				: 0.;
+			const auto top = scrollTop();
 			_smoothWheelDelta = std::clamp(
-				top + pending + steps * bar->singleStep()
-					* QApplication::wheelScrollLines(),
-				bar->minimum(),
-				bar->maximum()) - top;
+				pending + delta,
+				float64(bar->minimum() - top),
+				float64(bar->maximum() - top));
 			_smoothWheelApplied = 0;
 			_smoothWheelAnimation.start();
 			ev->accept();

@@ -19,6 +19,7 @@
 namespace Ui {
 
 [[nodiscard]] bool SmoothScrollEnabled();
+[[nodiscard]] bool ShouldSmoothWheel(not_null<QWheelEvent*> e);
 
 // Touch flick ignore 3px.
 inline constexpr auto kFingerAccuracyThreshold = 3;
@@ -272,7 +273,7 @@ private:
 	bool _wheelDirectionLocked = false;
 	bool _widgetAcceptsTouch = false;
 	Animations::Basic _smoothWheelAnimation;
-	int _smoothWheelDelta = 0;
+	float64 _smoothWheelDelta = 0.;
 	int _smoothWheelApplied = 0;
 
 	object_ptr<QWidget> _widget = { nullptr };

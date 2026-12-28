@@ -951,11 +951,7 @@ bool ElasticScroll::handleWheelEvent(
 	}
 	if (phase == Qt::NoScrollPhase) {
 		if (_overscroll == currentOverscrollDefault()) {
-			if (SmoothScrollEnabled()
-				&& !_disabled
-				&& !touch
-				&& e->pixelDelta().isNull()
-				&& delta) {
+			if (!_disabled && !touch && delta && ShouldSmoothWheel(e)) {
 				const auto weak = base::make_weak(this);
 				requestBottomContent(delta);
 				if (!weak) {
