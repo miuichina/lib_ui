@@ -8,6 +8,7 @@
 
 #include "base/flat_set.h"
 #include "base/timer.h"
+#include "base/weak_qptr.h"
 #include "ui/emoji_config.h"
 #include "ui/rp_widget.h"
 #include "ui/effects/animations.h"
@@ -232,7 +233,8 @@ public:
 	[[nodiscard]] TextWithTags getTextWithTagsPart(
 		int start,
 		int end = -1) const;
-	[[nodiscard]] TextWithTags getTextWithAppliedMarkdown() const;
+	[[nodiscard]] TextWithTags getTextWithAppliedMarkdown(
+		QStringView originalText = {}) const;
 	void insertTag(const QString &text, QString tagId = QString());
 	[[nodiscard]] bool empty() const {
 		return _lastTextWithTags.text.isEmpty();
@@ -473,6 +475,7 @@ private:
 			not_null<QTextEdit*> edit,
 			not_null<QInputMethodEvent*> e,
 			Fn<void(not_null<QInputMethodEvent*>)> forward);
+		static bool Finish(const base::weak_qptr<InputField> &field);
 	};
 	struct ContentsChange {
 		[[nodiscard]] static bool Compose(
@@ -543,7 +546,8 @@ private:
 		int end,
 		TagList &outTagsList,
 		bool &outTagsChanged,
-		std::vector<MarkdownTag> *outMarkdownTags = nullptr) const;
+		std::vector<MarkdownTag> *outMarkdownTags = nullptr,
+		bool *outQuoteCandidate = nullptr) const;
 
 	// After any characters added we must postprocess them. This includes:
 	// 1. Replacing font family to semibold for ~ characters, if we used Open Sans 13px.
@@ -557,6 +561,7 @@ private:
 	void chopByMaxLength(int insertPosition, int insertLength);
 	void performUndoRedo(bool redo);
 
+	[[nodiscard]] TextWithTags applyMarkdownTags() const;
 	bool processMarkdownReplaces(const QString &appended);
 	//bool processMarkdownReplace(const QString &tag);
 	void addMarkdownActions(not_null<QMenu*> menu, QContextMenuEvent *e);
@@ -675,6 +680,7 @@ private:
 	Fn<void(QString now, Fn<void(QString)> save)> _editLanguageCallback;
 	TextWithTags _lastTextWithTags;
 	std::vector<MarkdownTag> _lastMarkdownTags;
+	bool _hasQuoteCandidate = false;
 	bool _committingMarkdownReplacement = false;
 	QString _lastPreEditText;
 	std::optional<QString> _inputMethodCommit;
@@ -718,6 +724,8 @@ private:
 	bool _performingUndoRedo = false;
 	bool _insertedTagsDelayClear = false;
 	bool _inHeightCheck = false;
+	bool _inInputMethodEvent = false;
+	bool _contentsChangePending = false;
 
 	bool _customUpDown = false;
 
